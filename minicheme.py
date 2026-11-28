@@ -1835,10 +1835,15 @@ class MinichemeServer(ThreadingHTTPServer):
                 total = len(b["blocks"])
                 bmap = block_map(b)
                 blocked = sum(1 for x in b["blocks"] if view_state(x, bmap) == "blocked")
+                try:
+                    rel_folder = str(path.parent.relative_to(self.root_dir)).replace("\\", "/")
+                except ValueError:
+                    rel_folder = path.parent.name
                 items.append(
                     {
                         "slug": slug,
                         "title": b["title"],
+                        "folder": rel_folder,
                         "path": str(path),
                         "solved": solved,
                         "done": solved,
@@ -1847,7 +1852,7 @@ class MinichemeServer(ThreadingHTTPServer):
                     }
                 )
             except Exception:
-                items.append({"slug": slug, "title": slug, "path": str(path), "solved": 0, "done": 0, "total": 0, "blocked": 0})
+                items.append({"slug": slug, "title": slug, "folder": path.parent.name, "path": str(path), "solved": 0, "done": 0, "total": 0, "blocked": 0})
         return items
 
 

@@ -33,10 +33,11 @@ The agent works through Douglas's hierarchy strictly in order (`BP-01` → `BP-0
 
 ### Key Capabilities
 1. **Interactive Engineering Dashboard (No Obsidian)**:
-   - **Graph View**: Douglas synthesis swimlanes (`Basis & Properties` → `1. Reactor` → `2. Separation` → `3. Heat Exchangers` → `4. Conceptual Brief`) laid out by dependency depth, with Red/Blue/Green status indicators, lineage highlighting, pan/zoom, drag-to-connect dependencies, and light/dark themes.
-   - **Board View**: Status columns (`Blocked — Info Required`, `Pending (Ready)`, `Locked (Upstream)`, `Processing`, `Solved`) with drag-and-drop and one-click unblock/reopen actions.
-   - **Substances & Basis View**: Editable Basis of Design, pure-component property table (`chemicals` + PubChem), and an SVG **Normal Boiling Point / Relative Volatility Ladder**.
-   - **Heuristics Explorer**: Click any heuristic badge (`REACT-004`, `DIST-002`, `HEX-007`) to read its full textbook derivation, quantitative guidelines, and limitations.
+   - **Overview / Process Cheat Sheet (`4`)**: One-screen executive summary combining Basis of Design, Primary Species, **Open Information Gaps Checklist** (with 1-click copy for emails), **Master Operating Envelope Table** (all T/P/specs across Douglas stages), and clean **Print / Save as PDF** styling. Standalone exported HTML snapshots open directly here for effortless team sharing.
+   - **Graph View (`1`)**: Douglas synthesis swimlanes (`Basis & Properties` → `1. Reactor` → `2. Separation` → `3. Heat Exchangers` → `4. Conceptual Brief`) laid out by dependency depth, with Red/Blue/Green status indicators, lineage highlighting, pan/zoom, drag-to-connect dependencies, and light/dark themes.
+   - **Board View (`2`)**: Status columns (`Blocked — Info Required`, `Pending (Ready)`, `Locked (Upstream)`, `Processing`, `Solved`) with drag-and-drop and one-click unblock/reopen actions.
+   - **Substances & Basis View (`3`)**: Editable Basis of Design, pure-component property table (`chemicals` + PubChem), and an SVG **Normal Boiling Point / Relative Volatility Ladder**.
+   - **Global Quick Search (`Ctrl+K` / `⌘K`) & Heuristics Explorer (`H`)**: Instantly jump across blocks, parameters, open info gaps, substances, references, and all 90 verified textbook heuristics.
 2. **Token-Optimized Agent Loop**:
    - Agents **never** read the 193 KB `heuristics.json` directly or edit `process.json` by hand.
    - `python minicheme.py next -p <folder>` delivers the exact next ready block, compact upstream parameters, and verified relevant heuristics in **~300 tokens**.
@@ -44,7 +45,7 @@ The agent works through Douglas's hierarchy strictly in order (`BP-01` → `BP-0
 3. **Engineering Team Control**:
    - **Strict Douglas Gating**: `{Separation}` stays Red (Locked) until `{Reactor}` is Green (Solved); `{Heat Exchangers}` stays Locked until `{Separation}` is Solved.
    - **Missing-Info Halt (`block`)**: When kinetics, conversion, feed composition, or specs are missing, the agent marks the card **🔴 Red & Blocked** with a browser alert instead of guessing or proposing arbitrary decisions.
-   - **Inline Unblock & Reopen**: Engineers can supply missing data directly in the browser (`Provide Info`) or reopen any Green block (`Reopen for re-evaluation`) whenever new bibliography or constraints arrive.
+   - **Inline Unblock, Reopen & Agent Handoff**: Engineers can supply missing data directly in the browser (`Provide Info`), copy a ready-to-paste **Agent Resume Prompt** or CLI command in 1 click, or reopen any Green block (`Reopen for re-evaluation`) whenever new bibliography or constraints arrive.
 
 ---
 

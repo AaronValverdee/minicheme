@@ -177,6 +177,8 @@ class TestMinichemeWorkflow(unittest.TestCase):
         self.assertEqual(run_cli("export", str(md), "--md", "-p", str(self.proc_dir))[0], 0)
         html_txt = snap.read_text(encoding="utf-8")
         self.assertIn("Demo MTBE", html_txt)
+        self.assertIn("overview-view", html_txt)
+        self.assertIn("cmdk-bg", html_txt)
         self.assertNotIn('<script id="minicheme-snapshot" type="application/json"></script>', html_txt)
         self.assertIn("NRTL-RK", md.read_text(encoding="utf-8"))
 
@@ -239,6 +241,7 @@ class TestMinichemeServer(unittest.TestCase):
             self.assertEqual(len(boards), 1)
             slug = boards[0]["slug"]
             self.assertIn("solved", boards[0])
+            self.assertEqual(boards[0]["folder"], "Alpha_Process")
 
         # GET /<slug>/ serves minicheme.html (200 OK, no redirect loop)
         with self._get(f"/{slug}/") as r:
