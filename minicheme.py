@@ -14,6 +14,7 @@ import hashlib
 import html
 import importlib.util
 import json
+import mimetypes
 import os
 import re
 import socket
@@ -47,6 +48,7 @@ PROCESS_FILENAME = "process.json"
 
 REPO_ROOT = Path(__file__).resolve().parent
 HEURISTICS_PATH = REPO_ROOT / "resources" / "heuristics" / "heuristics.json"
+PRECEDENTS_PATH = REPO_ROOT / "resources" / "reference_processes" / "processes.json"
 PUBCHEM_FETCHER_PATH = REPO_ROOT / "resources" / "heuristics" / "pubchem_fetcher.py"
 HTML_PATH = REPO_ROOT / "minicheme.html"
 
@@ -289,6 +291,120 @@ def search_heuristics(
                 scored.append((score, r))
         scored.sort(key=lambda x: (-x[0], x[1]["id"]))
         pool = [r for _, r in scored]
+    return pool[:limit]
+
+
+_PRECEDENTS_CACHE: dict[str, Any] | None = None
+
+
+def load_precedents_db() -> dict[str, Any]:
+    """Load Tier 2 Base Reference Process Library (Turton 4th Ed. precedents — analogy only)."""
+    global _PRECEDENTS_CACHE
+    if _PRECEDENTS_CACHE is not None:
+        return _PRECEDENTS_CACHE
+    if not PRECEDENTS_PATH.exists():
+        _PRECEDENTS_CACHE = {"metadata": {}, "archetypes": {}, "processes": [], "by_id": {}}
+        return _PRECEDENTS_CACHE
+    raw = json.loads(PRECEDENTS_PATH.read_text(encoding="utf-8"))
+    archetypes = raw.get("archetypes", {})
+    processes = []
+    by_id: dict[str, dict[str, Any]] = {}
+    for p in raw.get("processes", []):
+        pid = str(p.get("id", "")).strip().upper()
+        if not pid:
+            continue
+        item = dict(p)
+        item["id"] = pid
+        item["_archetype_name"] = archetypes.get(item.get("archetype", ""), item.get("archetype", ""))
+        processes.append(item)
+        by_id[pid] = item
+    _PRECEDENTS_CACHE = {
+        "metadata": raw.get("metadata", {}),
+        "archetypes": archetypes,
+        "processes": processes,
+        "by_id": by_id,
+    }
+    return _PRECEDENTS_CACHE
+
+
+def compact_precedent_text(proc: dict[str, Any]) -> str:
+    """Render one Tier 2 precedent process in ~80-110 tokens for compact agent/engineer lookup."""
+    rx = proc.get("reactor") or {}
+    lines = [
+        f"[{proc['id']}] {proc['name']} ({proc.get('unit', '')} · {proc.get('_archetype_name', '')})",
+        f"  Mode/Cap: {proc.get('operating_mode', '')} | {proc.get('capacity', '')}",
+        f"  Chemistry: {proc.get('chemistry', '')}",
+        f"  Reactor: {rx.get('type', '')} — {rx.get('conditions', '')}",
+        f"  Separation: {proc.get('separation', '')}",
+        f"  Thermo/VLE: {proc.get('thermo_and_vle', '')}",
+    ]
+    if proc.get("key_watchouts"):
+        lines.append("  Watch-outs: " + " | ".join(proc["key_watchouts"][:3]))
+    lines.append(f"  Source: {proc.get('source', '')}")
+    lines.append(f"  Tier 2 Caveat (Analogy ONLY): {proc.get('caveat', 'Preliminary textbook precedent — do NOT substitute for missing project data.')}")
+    return "\n".join(lines)
+
+
+def search_precedents(
+    ids: list[str] | None = None,
+    archetype: str | None = None,
+    query: str | None = None,
+    limit: int = 8,
+) -> list[dict[str, Any]]:
+    db = load_precedents_db()
+    by_id = db["by_id"]
+    if ids:
+        out = []
+        missing = []
+        for raw in ids:
+            pid = raw.strip().upper()
+            if pid in by_id:
+                out.append(by_id[pid])
+            else:
+                missing.append(raw)
+        if missing:
+            raise MinichemeError(
+                f"Unknown precedent ID(s): {', '.join(missing)}. Run `precedents --archetypes` or `precedents --search <keyword>`."
+            )
+        return out
+
+    pool = list(db["processes"])
+    if archetype:
+        ak = archetype.strip().lower()
+        pool = [
+            p
+            for p in pool
+            if ak in p.get("archetype", "").lower() or ak in p.get("_archetype_name", "").lower()
+        ]
+    if query:
+        terms = [t.lower() for t in re.split(r"\s+", query.strip()) if t]
+        scored = []
+        for p in pool:
+            rx = p.get("reactor") or {}
+            hay = " ".join(
+                [
+                    p.get("id", ""),
+                    p.get("unit", ""),
+                    p.get("name", ""),
+                    p.get("chemistry", ""),
+                    p.get("thermal_regime", ""),
+                    rx.get("type", ""),
+                    rx.get("conditions", ""),
+                    p.get("separation", ""),
+                    p.get("thermo_and_vle", ""),
+                    " ".join(p.get("key_watchouts") or []),
+                    " ".join(p.get("tags") or []),
+                ]
+            ).lower()
+            score = sum(
+                3 if t in p.get("id", "").lower() or t in p.get("name", "").lower() or t in " ".join(p.get("tags") or []).lower()
+                else (1 if t in hay else 0)
+                for t in terms
+            )
+            if score > 0:
+                scored.append((score, p))
+        scored.sort(key=lambda x: (-x[0], x[1]["id"]))
+        pool = [p for _, p in scored]
     return pool[:limit]
 
 
@@ -1266,6 +1382,31 @@ def cmd_heuristics(args: argparse.Namespace) -> None:
         print()
 
 
+def cmd_precedents(args: argparse.Namespace) -> None:
+    db = load_precedents_db()
+    if args.archetypes:
+        print(f"Base Reference Process Library — Tier 2 Precedents ONLY ({len(db['processes'])} processes, {len(db['archetypes'])} archetypes):")
+        print("  NOTE: Analogy / baseline hints ONLY — never substitute for missing project data in ./references/.")
+        for ak, aname in db["archetypes"].items():
+            pids = [f"{p['id']} ({p['name']})" for p in db["processes"] if p.get("archetype") == ak]
+            print(f"\n  {ak} — {aname} ({len(pids)}):")
+            for item in pids:
+                print(f"    - {item}")
+        return
+
+    procs = search_precedents(ids=list(args.ids or []) or None, archetype=args.archetype, query=args.search, limit=args.limit)
+    if not procs:
+        print("No matching reference precedent processes found.")
+        return
+    if args.json:
+        print(json.dumps(procs, indent=2, ensure_ascii=False))
+        return
+    print("TIER 2 BASE PRECEDENTS (Analogy / Baseline Reference ONLY — do NOT invent project specs):\n")
+    for p in procs:
+        print(compact_precedent_text(p))
+        print()
+
+
 def cmd_props(args: argparse.Namespace) -> None:
     path = resolve_process_path(args.process)
     roles = [r.strip() for r in args.roles.split(",")] if args.roles else []
@@ -1634,7 +1775,16 @@ def export_html_snapshot(board: dict[str, Any], out_path: Path) -> None:
         for r in b.get("recommended_heuristics", []):
             ref_ids.add(r)
     embedded_h = {rid: db["by_id"][rid] for rid in sorted(ref_ids) if rid in db["by_id"]}
-    payload = {"board": canonical(board), "heuristics": embedded_h}
+    pdb = load_precedents_db()
+    payload = {
+        "board": canonical(board),
+        "heuristics": embedded_h,
+        "precedents": {
+            "metadata": pdb.get("metadata", {}),
+            "archetypes": pdb.get("archetypes", {}),
+            "processes": pdb.get("processes", []),
+        },
+    }
     safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     marker = '<script id="minicheme-snapshot" type="application/json"></script>'
     if marker not in template:
@@ -1899,6 +2049,18 @@ class MinichemeHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"metadata": db["metadata"], "families": db["families"]})
             return
 
+        if p == "/api/precedents":
+            pdb = load_precedents_db()
+            self._send_json(
+                200,
+                {
+                    "metadata": pdb["metadata"],
+                    "archetypes": pdb["archetypes"],
+                    "processes": pdb["processes"],
+                },
+            )
+            return
+
         if p == "/" or p == "/index.html":
             boards = self.server.list_boards()
             if boards:
@@ -1944,6 +2106,46 @@ class MinichemeHandler(BaseHTTPRequestHandler):
                 self._send_bytes(200, text.encode("utf-8"), "application/json; charset=utf-8", {"ETag": tag})
             except Exception as exc:
                 self._send_json(500, {"error": str(exc)})
+            return
+
+        if sub == "api/references":
+            refs_dir = bpath.parent / "references"
+            files = []
+            if refs_dir.is_dir():
+                for f in sorted(refs_dir.rglob("*")):
+                    if f.is_file() and not f.name.startswith("."):
+                        rel = f.relative_to(refs_dir).as_posix()
+                        files.append({
+                            "name": f.name,
+                            "rel": f"references/{rel}",
+                            "url": f"/{slug}/references/{urllib.parse.quote(rel)}",
+                            "size": f.stat().st_size,
+                        })
+            self._send_json(200, {"files": files})
+            return
+
+        if sub.startswith("references/"):
+            refs_dir = (bpath.parent / "references").resolve()
+            rel_req = urllib.parse.unquote(sub[len("references/"):])
+            try:
+                target = (refs_dir / rel_req).resolve()
+                target.relative_to(refs_dir)
+            except Exception:
+                self._send_json(403, {"error": "Invalid reference path"})
+                return
+            if not target.is_file():
+                self._send_json(404, {"error": f"Reference file not found: {rel_req}"})
+                return
+            ctype, _ = mimetypes.guess_type(str(target))
+            ctype = ctype or "application/octet-stream"
+            if ctype.startswith("text/") or ctype in ("application/json", "application/javascript"):
+                ctype = f"{ctype}; charset=utf-8"
+            self._send_bytes(
+                200,
+                target.read_bytes(),
+                ctype,
+                {"Content-Disposition": f'inline; filename="{target.name}"'},
+            )
             return
 
         if sub == "api/export/md":
@@ -2159,6 +2361,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--json", action="store_true", help="Output raw JSON")
     sp.add_argument("-p", "--process", help="Path to process folder or process.json (with --block)")
     sp.set_defaults(func=cmd_heuristics)
+
+    # precedents (Tier 2 Base Reference Processes — Turton 4th Ed.)
+    sp = sub.add_parser("precedents", help="Compact query of Tier 2 Base Reference Processes (Turton 4th Ed. — analogy ONLY)")
+    sp.add_argument("ids", nargs="*", help="Specific precedent IDs (e.g. TURT-B01 TURT-B03)")
+    sp.add_argument("--archetype", help="Filter by process archetype key or name")
+    sp.add_argument("--search", help="Keyword search across chemistry, reactor, separation, watch-outs & tags")
+    sp.add_argument("--archetypes", action="store_true", help="List all process archetypes and IDs")
+    sp.add_argument("--limit", type=int, default=8, help="Max results (default 8)")
+    sp.add_argument("--json", action="store_true", help="Output raw JSON")
+    sp.set_defaults(func=cmd_precedents)
 
     # props
     sp = sub.add_parser("props", help="Fetch pure-component properties (chemicals + PubChem) into process.json")

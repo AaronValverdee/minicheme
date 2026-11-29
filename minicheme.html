@@ -480,6 +480,18 @@ header::-webkit-scrollbar { display: none; }
 }
 .ov-chip.ok { background: var(--st-solved-bg); border-color: var(--st-solved-bd); color: var(--st-solved); }
 .ov-chip.err { background: var(--st-blocked-bg); border-color: var(--st-blocked-bd); color: var(--st-blocked); }
+a.ov-chip.ref-link { text-decoration: none; cursor: pointer; transition: border-color 0.12s, background 0.12s; color: var(--accent-text); background: var(--accent-soft); border-color: transparent; }
+a.ov-chip.ref-link:hover { border-color: var(--accent); }
+.prec-banner {
+  background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn);
+  border-radius: 9px; padding: 8px 11px; font-size: 11.5px; line-height: 1.4; margin-bottom: 10px;
+}
+.prec-meta-grid { display: grid; grid-template-columns: 1fr; gap: 5px; margin: 7px 0; font-size: 12px; line-height: 1.42; }
+.prec-meta-grid div strong { color: var(--text); }
+.prec-meta-grid div { color: var(--text-2); }
+.prec-watch { margin: 6px 0 0; padding-left: 17px; font-size: 11.5px; color: var(--text-2); line-height: 1.4; }
+.prec-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.prec-tag { font-family: var(--mono); font-size: 10px; padding: 1px 5px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-3); }
 .ov-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
 .ov-two { display: grid; grid-template-columns: minmax(320px, 1.15fr) minmax(300px, 1fr); gap: 16px; }
 @media (max-width: 960px) { .ov-two { grid-template-columns: 1fr; } }
@@ -631,7 +643,7 @@ header::-webkit-scrollbar { display: none; }
     </div>
 
     <button class="icon-btn" id="btn-orient" title="Toggle Left→Right / Top→Bottom layout (L)">⇄</button>
-    <button class="icon-btn" id="btn-heuristics" title="Browse 90 Verified Heuristics (H)">📖 <span style="font-size:11.5px">Rules</span></button>
+    <button class="icon-btn" id="btn-heuristics" title="Browse 90 Verified Heuristics &amp; 16 Turton Base Precedents (H / P)">📖 <span style="font-size:11.5px">Rules</span></button>
     <button class="icon-btn" id="btn-bell" title="Blocked blocks — Information required">🔔 <span class="badge-cnt" id="bell-cnt" style="display:none">0</span></button>
     <button class="icon-btn" id="btn-undo" title="Undo (Ctrl+Z)" disabled>↶</button>
     <button class="icon-btn" id="btn-redo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
@@ -696,17 +708,23 @@ header::-webkit-scrollbar { display: none; }
 </div>
 
 <div class="drawer-backdrop" id="heur-drawer">
-  <div class="drawer">
+  <div class="drawer" style="width:620px">
     <div class="drawer-head">
       <div>
-        <strong style="font-size:15px">📖 Verified Heuristics Knowledge Base</strong>
-        <div style="font-size:11.5px;color:var(--text-3)">Golden Heuristic: Never use a rule without understanding its derivation.</div>
+        <strong style="font-size:15px">📖 Engineering Knowledge Base</strong>
+        <div style="font-size:11.5px;color:var(--text-3)" id="kb-subtitle">Golden Heuristic: Never use a rule without understanding its derivation.</div>
       </div>
-      <button class="icon-btn" id="btn-close-heur">✕</button>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="seg" role="tablist">
+          <button id="kb-tab-heur" class="active">Heuristics</button>
+          <button id="kb-tab-prec">Precedents</button>
+        </div>
+        <button class="icon-btn" id="btn-close-heur">✕</button>
+      </div>
     </div>
     <div style="padding:10px 16px;border-bottom:1px solid var(--border);display:flex;gap:8px">
       <input id="heur-search" placeholder="Search ID, rule, equipment, tag (e.g. DIST-003, reflux, pinch)..." style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)">
-      <select id="heur-family" style="max-width:190px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)">
+      <select id="heur-family" style="max-width:210px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)">
         <option value="">All families</option>
       </select>
     </div>
@@ -1074,7 +1092,10 @@ const state = {
   etag: "",
   fileHandle: null,
   heuristics: { metadata: {}, families: {}, byId: {} },
-  view: "graph", // "graph" | "board" | "substances"
+  precedents: { metadata: {}, archetypes: {}, processes: [], byId: {} },
+  projectRefs: [],
+  kbTab: "heuristics", // "heuristics" | "precedents"
+  view: "graph", // "graph" | "board" | "substances" | "overview"
   vertical: false,
   selectedId: null,
   hoverId: null,
@@ -1136,7 +1157,60 @@ function indexHeuristics(data) {
     Object.assign(byId, data.byId || data.heuristics);
   }
   state.heuristics = { metadata: data.metadata || {}, families: data.families || {}, byId };
+  updateKbTabLabels();
   populateHeuristicsFamilyFilter();
+}
+
+function indexPrecedents(data) {
+  const archetypes = data?.archetypes || {};
+  const processes = (data?.processes || []).map(p => ({
+    ...p,
+    id: String(p.id || "").toUpperCase(),
+    _archetype_name: p._archetype_name || archetypes[p.archetype] || p.archetype || "",
+  }));
+  const byId = {};
+  for (const p of processes) if (p.id) byId[p.id] = p;
+  state.precedents = { metadata: data?.metadata || {}, archetypes, processes, byId };
+  updateKbTabLabels();
+  if (state.kbTab === "precedents") populateHeuristicsFamilyFilter();
+}
+
+function updateKbTabLabels() {
+  const hBtn = $("kb-tab-heur"), pBtn = $("kb-tab-prec");
+  if (hBtn) hBtn.textContent = `Heuristics (${Object.keys(state.heuristics.byId || {}).length})`;
+  if (pBtn) pBtn.textContent = `Precedents (${(state.precedents.processes || []).length})`;
+}
+
+function resolveProjectRefUrl(refStr) {
+  const clean = String(refStr || "").trim().replace(/\\/g, "/");
+  if (!clean) return "";
+  if (/^https?:\/\//i.test(clean)) return clean;
+  if (state.mode !== "server" || !state.slug) return "";
+  const rel = clean.replace(/^(\.\/)?references\//i, "");
+  return `/${state.slug}/references/${rel.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+function mergedProjectReferences(board) {
+  const seen = new Map();
+  for (const f of (state.projectRefs || [])) {
+    seen.set(f.rel.toLowerCase(), { label: f.rel, url: f.url, size: f.size });
+  }
+  for (const raw of (board?.basis?.references || [])) {
+    const clean = String(raw || "").trim().replace(/\\/g, "/");
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, { label: clean, url: resolveProjectRefUrl(clean), size: null });
+    }
+  }
+  return [...seen.values()];
+}
+
+function refChipHtml(item) {
+  if (item.url) {
+    return `<a class="ov-chip ref-link" href="${esc(item.url)}" target="_blank" rel="noopener" title="Open Tier 1 project bibliography file">📄 ${esc(item.label)} ↗</a>`;
+  }
+  return `<span class="ov-chip">📄 ${esc(item.label)}</span>`;
 }
 
 function copyText(text, successMsg = "Copied to clipboard") {
@@ -1191,6 +1265,11 @@ function buildGapsMarkdown(board) {
 function applyInitialHash(board, defaultView) {
   const rawHash = (location.hash || "").replace(/^#/, "").trim();
   const hLower = rawHash.toLowerCase();
+  if (hLower === "precedents") {
+    setView(defaultView);
+    openHeuristicsDrawer("", "precedents");
+    return;
+  }
   if (["graph", "board", "substances", "overview"].includes(hLower)) {
     setView(hLower);
     return;
@@ -1211,6 +1290,7 @@ async function initApp() {
       state.mode = "snapshot";
       state.board = canonicalBoard(snap.board || snap);
       if (snap.heuristics) indexHeuristics({ heuristics: snap.heuristics });
+      if (snap.precedents) indexPrecedents(snap.precedents);
       $("readonly-banner").style.display = "flex";
       $("btn-new-block").style.display = "none";
       setSyncStatus("readonly", "Read-only exported snapshot");
@@ -1234,13 +1314,13 @@ async function initApp() {
   const segs = location.pathname.split("/").filter(Boolean);
   state.slug = segs[0] || "";
   await loadBoardsList();
-  await loadServerHeuristics();
+  await Promise.all([loadServerHeuristics(), loadServerPrecedents()]);
   if (!state.slug && state.boardsList.length) {
     state.slug = state.boardsList[0].slug;
     history.replaceState(null, "", `/${state.slug}/`);
   }
   if (state.slug) {
-    await fetchBoard(true);
+    await Promise.all([fetchBoard(true), loadProjectReferences()]);
     startPolling();
   } else {
     showEmptyServerState();
@@ -1261,6 +1341,26 @@ async function loadServerHeuristics() {
   try {
     const r = await fetch("/api/heuristics");
     if (r.ok) indexHeuristics(await r.json());
+  } catch {}
+}
+
+async function loadServerPrecedents() {
+  try {
+    const r = await fetch("/api/precedents");
+    if (r.ok) indexPrecedents(await r.json());
+  } catch {}
+}
+
+async function loadProjectReferences() {
+  if (state.mode !== "server" || !state.slug) { state.projectRefs = []; return; }
+  try {
+    const r = await fetch(`/${state.slug}/api/references`);
+    if (r.ok) {
+      const d = await r.json();
+      state.projectRefs = d.files || [];
+      renderOverview();
+      renderSubstances();
+    }
   } catch {}
 }
 
@@ -1898,9 +1998,21 @@ function renderSubstances() {
         </h2>
         ${ladderSvg}
         <div class="field" style="margin-top:8px">
-          <label>Azeotrope & Phase Behavior Notes</label>
+          <label>Azeotrope &amp; Phase Behavior Notes</label>
           <textarea id="b-azeo" rows="2" ${ro ? "disabled" : ""} placeholder="Note minimum/maximum boiling azeotropes, LLE miscibility gaps, or supercritical components...">${esc(b.azeotrope_notes)}</textarea>
         </div>
+        ${(() => {
+          const allRefs = mergedProjectReferences(b);
+          return `
+            <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-3)">Tier 1 Project Bibliography:</span>
+                ${allRefs.length ? allRefs.map(refChipHtml).join("") : `<span style="font-size:11.5px;color:var(--text-3)">Drop PDFs/reports into <code>./references/</code></span>`}
+              </div>
+              <button class="btn no-print" id="sub-open-prec" style="font-size:11.5px;padding:3px 8px">🏭 Base Precedents (${(state.precedents.processes || []).length})</button>
+            </div>
+          `;
+        })()}
       </div>
 
       <div class="panel-box">
@@ -1946,6 +2058,7 @@ function renderSubstances() {
     </div>
   `;
 
+  if ($("sub-open-prec")) $("sub-open-prec").onclick = () => openHeuristicsDrawer("", "precedents");
   const saveBtn = $("btn-save-basis");
   if (saveBtn) {
     saveBtn.onclick = () => commit(d => {
@@ -2055,7 +2168,7 @@ function renderOverview() {
     ["Constraints", basis.constraints],
   ].filter(([, v]) => String(v || "").trim());
 
-  const refs = basis.references || [];
+  const refs = mergedProjectReferences(b);
   const subs = [...(b.substances || [])].sort((a, c) => (a.bp_k ?? 99999) - (c.bp_k ?? 99999));
 
   const stageRowsHtml = b.stages.map(st => {
@@ -2140,12 +2253,13 @@ function renderOverview() {
               ${basisFields.map(([k, v]) => `<div class="ov-kv"><div class="ov-kv-k">${esc(k)}</div><div class="ov-kv-v">${esc(v)}</div></div>`).join("")}
             </div>
           ` : `<div style="color:var(--text-3);font-size:12.5px">No basis fields populated yet.</div>`}
-          ${refs.length ? `
-            <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-              <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-3)">References:</span>
-              ${refs.map(r => `<span class="ov-chip">📄 ${esc(r)}</span>`).join("")}
+          <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+              <span style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-3)">Tier 1 Project Refs:</span>
+              ${refs.length ? refs.map(refChipHtml).join("") : `<span style="font-size:11.5px;color:var(--text-3)">None in ./references/</span>`}
             </div>
-          ` : ""}
+            <button class="btn no-print" id="ov-open-prec" style="font-size:11.5px;padding:3px 8px">🏭 Base Precedents (${(state.precedents.processes || []).length})</button>
+          </div>
         </section>
 
         <section class="panel-box">
@@ -2202,6 +2316,7 @@ function renderOverview() {
   if ($("ov-exp-md")) $("ov-exp-md").onclick = () => window.open(`/${state.slug}/api/export/md`, "_blank");
   if ($("ov-go-basis")) $("ov-go-basis").onclick = () => setView("substances");
   if ($("ov-go-subs")) $("ov-go-subs").onclick = () => setView("substances");
+  if ($("ov-open-prec")) $("ov-open-prec").onclick = () => openHeuristicsDrawer("", "precedents");
   if ($("ov-copy-gaps")) $("ov-copy-gaps").onclick = () => copyText(buildGapsMarkdown(b), "Copied missing-info checklist");
   if ($("ov-copy-next")) $("ov-copy-next").onclick = () => {
     const nextReady = b.blocks.find(x => viewState(x, bmap) === "pending") || b.blocks.find(x => viewState(x, bmap) === "processing");
@@ -2620,6 +2735,7 @@ function openProcMenu(btn) {
       state.undoStack = []; state.redoStack = [];
       history.pushState(null, "", `/${state.slug}/`);
       fetchBoard(true);
+      loadProjectReferences();
     };
   });
   m.querySelectorAll("[data-act]").forEach(el => {
@@ -2789,7 +2905,7 @@ function openHelpModal() {
           <tr><td><code>/</code></td><td>Filter cards in Graph &amp; Board views</td></tr>
           <tr><td><code>L</code></td><td>Toggle Left→Right / Top→Bottom graph orientation</td></tr>
           <tr><td><code>F</code></td><td>Fit dependency graph to screen</td></tr>
-          <tr><td><code>H</code></td><td>Open 90 Verified Heuristics explorer</td></tr>
+          <tr><td><code>H</code> / <code>P</code></td><td>Open 90 Verified Heuristics / 16 Turton Base Precedents drawer</td></tr>
           <tr><td><code>Ctrl+Z</code> / <code>Ctrl+Shift+Z</code></td><td>Undo / Redo</td></tr>
           <tr><td><code>Esc</code></td><td>Close palette, panel, drawer, or modal</td></tr>
         </tbody>
@@ -2801,27 +2917,112 @@ function openHelpModal() {
 }
 
 /* ============================================================================
- * Heuristics Knowledge Base Drawer
+ * Knowledge Base Drawer (90 Verified Heuristics + 16 Turton Base Precedents)
  * ========================================================================== */
+function setKbTab(tab) {
+  state.kbTab = tab === "precedents" ? "precedents" : "heuristics";
+  $("kb-tab-heur").classList.toggle("active", state.kbTab === "heuristics");
+  $("kb-tab-prec").classList.toggle("active", state.kbTab === "precedents");
+  const sub = $("kb-subtitle");
+  if (sub) {
+    sub.textContent = state.kbTab === "precedents"
+      ? "Tier 2 Base Precedents (Turton 4th Ed.) — Analogy & baseline reference ONLY."
+      : "Golden Heuristic: Never use a rule without understanding its derivation.";
+  }
+  $("heur-search").placeholder = state.kbTab === "precedents"
+    ? "Search process, chemistry, reactor, vacuum, molten salt, tag (e.g. styrene, B01, selexol)..."
+    : "Search ID, rule, equipment, tag (e.g. DIST-003, reflux, pinch)...";
+  populateHeuristicsFamilyFilter();
+  renderHeuristicsList();
+}
+
 function populateHeuristicsFamilyFilter() {
   const sel = $("heur-family");
   if (!sel) return;
+  if (state.kbTab === "precedents") {
+    const arcs = state.precedents.archetypes || {};
+    const procs = state.precedents.processes || [];
+    sel.innerHTML = `<option value="">All archetypes (${procs.length})</option>` +
+      Object.entries(arcs).map(([k, name]) => {
+        const cnt = procs.filter(p => p.archetype === k).length;
+        return `<option value="${esc(k)}">${esc(name)} (${cnt})</option>`;
+      }).join("");
+    return;
+  }
   const fams = state.heuristics.families || {};
   sel.innerHTML = `<option value="">All families (${Object.keys(state.heuristics.byId).length})</option>` +
     Object.entries(fams).map(([k, v]) => `<option value="${esc(k)}">${esc(v.name || k)} (${(v.rules || []).length})</option>`).join("");
 }
 
-function openHeuristicsDrawer(initialQuery = "") {
+function openHeuristicsDrawer(initialQuery = "", tab = "heuristics") {
   $("heur-drawer").classList.add("open");
   $("heur-search").value = initialQuery;
+  setKbTab(tab);
   $("heur-family").value = "";
   renderHeuristicsList();
   $("heur-search").focus();
 }
 
+function renderPrecedentsList(q, arc) {
+  const all = state.precedents.processes || [];
+  const list = all.filter(p => {
+    if (arc && p.archetype !== arc) return false;
+    if (!q) return true;
+    const rx = p.reactor || {};
+    const hay = [
+      p.id, p.unit, p.name, p._archetype_name, p.operating_mode, p.capacity,
+      p.chemistry, p.thermal_regime, rx.type, rx.conditions, p.separation,
+      p.thermo_and_vle, ...(p.key_watchouts || []), ...(p.tags || []),
+    ].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+
+  const el = $("heur-list");
+  const banner = `
+    <div class="prec-banner">
+      <strong>⚠️ Tier 2 Base Reference Precedents (Analogy ONLY)</strong> — Preliminary textbook benchmarks from Turton et al. (4th Ed.). Do <strong>not</strong> substitute for missing project data in <code>./references/</code>; always authenticate VLE, azeotropes, and kinetics (<code>PROC-001</code> / PAR).
+    </div>
+  `;
+  if (!list.length) {
+    el.innerHTML = banner + `<div style="color:var(--text-3);padding:20px;text-align:center">No matching base reference processes found.</div>`;
+    return;
+  }
+  el.innerHTML = banner + list.map(p => {
+    const rx = p.reactor || {};
+    return `
+      <div class="panel-box" style="margin-bottom:10px;padding:12px 14px">
+        <div class="heur-head">
+          <span class="heur-id">${esc(p.id)}</span>
+          <span class="heur-src">${esc(p.unit || "")} · ${esc(p._archetype_name || "")}</span>
+        </div>
+        <div style="font-weight:700;margin:5px 0 4px;font-size:13.5px">${esc(p.name)}</div>
+        <div style="font-size:11.5px;color:var(--text-3);margin-bottom:6px">${esc(p.operating_mode || "")}${p.capacity ? " · " + esc(p.capacity) : ""}</div>
+        <div class="prec-meta-grid">
+          <div><strong>Chemistry:</strong> ${esc(p.chemistry || "")}</div>
+          <div><strong>Thermal Regime:</strong> ${esc(p.thermal_regime || "")}</div>
+          <div><strong>Reactor:</strong> ${esc(rx.type || "")}${rx.conditions ? " — " + esc(rx.conditions) : ""}</div>
+          <div><strong>Separation:</strong> ${esc(p.separation || "")}</div>
+          <div><strong>Thermo / VLE:</strong> ${esc(p.thermo_and_vle || "")}</div>
+        </div>
+        ${(p.key_watchouts || []).length ? `
+          <div style="font-size:11.5px;font-weight:700;margin-top:6px;color:var(--text)">Key Engineering Watch-Outs:</div>
+          <ul class="prec-watch">${p.key_watchouts.map(w => `<li>${esc(w)}</li>`).join("")}</ul>
+        ` : ""}
+        ${p.caveat ? `<div style="font-size:11.5px;color:var(--warn-text);background:var(--warn-bg);padding:5px 8px;border-radius:6px;margin-top:7px"><strong>Caveat:</strong> ${esc(p.caveat)}</div>` : ""}
+        ${(p.tags || []).length ? `<div class="prec-tags">${p.tags.map(t => `<span class="prec-tag">${esc(t)}</span>`).join("")}</div>` : ""}
+        ${p.source ? `<div style="font-size:11px;color:var(--text-3);margin-top:6px">📚 ${esc(p.source)}</div>` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
 function renderHeuristicsList() {
   const q = $("heur-search").value.trim().toLowerCase();
   const fam = $("heur-family").value;
+  if (state.kbTab === "precedents") {
+    renderPrecedentsList(q, fam);
+    return;
+  }
   const all = Object.values(state.heuristics.byId || {});
   const list = all.filter(r => {
     if (fam && r._family_key !== fam) return false;
@@ -3068,7 +3269,8 @@ function buildCmdkItems(rawQuery) {
     { icon: "🕸", title: "Graph — Douglas Hierarchy Swimlanes", sub: "Interactive dependency canvas", tag: "VIEW 1", keys: "graph canvas dag swimlanes", run: () => setView("graph") },
     { icon: "📊", title: "Board — Traffic-Light Status Columns", sub: "Blocked / Pending / Locked / Processing / Solved", tag: "VIEW 2", keys: "board kanban columns", run: () => setView("board") },
     { icon: "🧪", title: "Substances & Basis of Design", sub: "Pure-component properties & boiling-point ladder", tag: "VIEW 3", keys: "substances basis properties boiling ladder", run: () => setView("substances") },
-    { icon: "📖", title: "Browse All 90 Verified Heuristics", sub: "Textbook rules, derivations & limits", tag: "RULES H", keys: "heuristics rules textbook", run: () => openHeuristicsDrawer() },
+    { icon: "📖", title: "Browse All 90 Verified Heuristics", sub: "Textbook rules, derivations & limits", tag: "RULES H", keys: "heuristics rules textbook", run: () => openHeuristicsDrawer("", "heuristics") },
+    { icon: "🏭", title: "Browse 16 Turton Base Reference Processes", sub: "Tier 2 conceptual precedents & analogies (DME, Styrene, Selexol, Claus, etc.)", tag: "PRECEDENTS P", keys: "precedents base reference turton analogy process library", run: () => openHeuristicsDrawer("", "precedents") },
     { icon: "🖨", title: "Print / Save Process Cheat Sheet as PDF", sub: "Clean light-mode printable overview", tag: "PRINT", keys: "print pdf export report", run: () => { setView("overview"); setTimeout(() => window.print(), 80); } },
   ];
   for (const v of quickViews) {
@@ -3124,21 +3326,40 @@ function buildCmdkItems(rawQuery) {
     }
   }
 
-  // 6. References
-  for (const r of (b.basis?.references || [])) {
-    if (q && match(r, "reference bibliography pdf")) {
+  // 6. Tier 1 Project Bibliography References
+  for (const r of mergedProjectReferences(b)) {
+    if (q && match(r.label, "reference bibliography pdf tier 1")) {
       results.push({
-        sec: "Bibliography References",
+        sec: "Tier 1 Project Bibliography",
         icon: "📄",
-        title: r,
-        sub: "Listed in Basis of Design references",
-        tag: "REF",
-        run: () => setView("overview"),
+        title: r.label,
+        sub: r.url ? "Click to open project reference file in new tab" : "Listed in Basis of Design references",
+        tag: "PROJECT REF",
+        run: () => r.url ? window.open(r.url, "_blank", "noopener") : setView("overview"),
       });
     }
   }
 
-  // 7. Verified Heuristics (90 rules)
+  // 7. Tier 2 Base Reference Processes (16 Turton Precedents)
+  if (q) {
+    let pCount = 0;
+    for (const p of (state.precedents.processes || [])) {
+      const rx = p.reactor || {};
+      if (match(p.id, p.unit, p.name, p._archetype_name, p.chemistry, p.thermal_regime, rx.type, p.separation, ...(p.tags || []), "turton precedent")) {
+        results.push({
+          sec: "Tier 2 Base Precedents (Analogy Only)",
+          icon: "🏭",
+          title: `${p.id} — ${p.name}`,
+          sub: `${p.unit} · ${p.chemistry}`,
+          tag: "PRECEDENT",
+          run: () => openHeuristicsDrawer(p.id, "precedents"),
+        });
+        if (++pCount >= 8) break;
+      }
+    }
+  }
+
+  // 8. Verified Heuristics (90 rules)
   if (q) {
     let hCount = 0;
     for (const r of Object.values(state.heuristics.byId || {})) {
@@ -3242,7 +3463,9 @@ $("cmdk-input").onkeydown = e => {
   }
 };
 $("btn-orient").onclick = () => { state.vertical = !state.vertical; renderGraph(); fitGraph(true); };
-$("btn-heuristics").onclick = () => openHeuristicsDrawer();
+$("btn-heuristics").onclick = () => openHeuristicsDrawer("", state.kbTab || "heuristics");
+$("kb-tab-heur").onclick = () => setKbTab("heuristics");
+$("kb-tab-prec").onclick = () => setKbTab("precedents");
 $("btn-close-heur").onclick = () => $("heur-drawer").classList.remove("open");
 $("heur-drawer").onclick = e => { if (e.target === $("heur-drawer")) $("heur-drawer").classList.remove("open"); };
 $("heur-search").oninput = renderHeuristicsList;
@@ -3288,7 +3511,8 @@ document.addEventListener("keydown", e => {
   else if (e.key === "4") setView("overview");
   else if (e.key.toLowerCase() === "l") { state.vertical = !state.vertical; renderGraph(); fitGraph(true); }
   else if (e.key.toLowerCase() === "f") fitGraph(true);
-  else if (e.key.toLowerCase() === "h") openHeuristicsDrawer();
+  else if (e.key.toLowerCase() === "h") openHeuristicsDrawer("", "heuristics");
+  else if (e.key.toLowerCase() === "p") openHeuristicsDrawer("", "precedents");
   else if (e.key === "?") openHelpModal();
 });
 

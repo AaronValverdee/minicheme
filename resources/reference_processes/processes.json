@@ -1,0 +1,403 @@
+{
+  "metadata": {
+    "title": "Minicheme Base Reference Process Library (Tier 2 Precedents)",
+    "version": "1.0.0",
+    "authority_tier": "Tier 2 — Precedent / Analogy ONLY (NOT authoritative project basis)",
+    "warning": "Preliminary textbook precedents extracted from Turton et al. (4th Ed.). Do NOT use to fill missing project specifications or unblock Red cards automatically. Use for conceptual analogies, engineering reference, and baseline hints only; always authenticate VLE, azeotropes, and kinetics (PAR method, PROC-001).",
+    "primary_source": "Turton, R., Bailie, R. C., Whiting, W. B., Shaeiwitz, J. A., & Bhattacharyya, D. (2012). Analysis, Synthesis, and Design of Chemical Processes (4th ed.). Prentice Hall.",
+    "total_processes": 16
+  },
+  "archetypes": {
+    "exothermic_fixed_bed": "Exothermic Catalytic & Recycle Trains",
+    "endothermic_dehydrogenation": "Endothermic Dehydrogenation & Vacuum",
+    "partial_oxidation": "Severe Exotherm / Partial Oxidation",
+    "equilibrium_staged": "Equilibrium-Limited Multi-Stage Catalytic",
+    "acid_gas_and_syngas": "Acid-Gas Treating, Sulfur & Gasification",
+    "batch_and_specialty": "Batch, Thermal & Specialty Processes"
+  },
+  "processes": [
+    {
+      "id": "TURT-HDA",
+      "unit": "Unit 100 (Ch. 1–2)",
+      "name": "Benzene via Hydrodealkylation of Toluene (HDA)",
+      "archetype": "exothermic_fixed_bed",
+      "operating_mode": "Continuous",
+      "capacity": "10,000 kg/h fresh toluene (~70,000 t/yr benzene)",
+      "chemistry": "C7H8 + H2 -> C6H6 + CH4 (exothermic; side reaction: 2 C6H6 <-> biphenyl + H2)",
+      "thermal_regime": "Exothermic vapor-phase reaction; fired feed preheater + cold recycle-gas quench",
+      "reactor": {
+        "type": "Adiabatic packed-bed reactor (R-101) with recycle-gas quench",
+        "conditions": "High T (~600–654 °C), elevated P (~25 bar); 75% single-pass toluene conversion, 99.3% overall"
+      },
+      "separation": "High-P / low-P flash drums (H2/CH4 recycle + fuel gas purge) -> Benzene distillation tower (T-101, condenser at 112 °C) + unreacted toluene recycle",
+      "thermo_and_vle": "Hydrocarbon / light-gas EOS (Peng-Robinson / SRK); flash separation of noncondensables before aromatic distillation",
+      "key_watchouts": [
+        "Reactor inlet/outlet T and ΔP are critical safety/maldistribution indicators.",
+        "Mandatory gas purge (Stream 16 fuel gas) prevents CH4 accumulation in the H2 recycle loop.",
+        "Simplified Ch. 1 PFD omits biphenyl side-product formation and heavy-ends purge."
+      ],
+      "tags": ["hda", "toluene", "benzene", "exothermic", "fixed-bed", "quench", "gas-recycle", "purge", "distillation"],
+      "source": "Turton et al. (4th Ed.), Ch. 1–2, Figs. 1.3 & 1.5, Tables 1.5 & 1.7 (PDF pp. 50–62, 96–106)",
+      "caveat": "Preliminary textbook benchmark (Ch. 1–2 omits biphenyl side reaction; verify real selectivity and heavy-ends purge)."
+    },
+    {
+      "id": "TURT-B01",
+      "unit": "Unit 200 (App. B.1)",
+      "name": "Dimethyl Ether (DME) via Methanol Dehydration",
+      "archetype": "exothermic_fixed_bed",
+      "operating_mode": "Continuous (8,375 h/yr, >95% stream factor)",
+      "capacity": "50,000 t/yr DME (99.5 wt% purity)",
+      "chemistry": "2 CH3OH -> CH3OCH3 + H2O (ΔH_rxn = -11.77 kJ/mol at 25 °C; no major side reactions < 400 °C)",
+      "thermal_regime": "Mildly exothermic vapor-phase; single adiabatic bed gives ΔT_ad ≈ 118 °C (250 -> 368 °C)",
+      "reactor": {
+        "type": "Adiabatic fixed-bed catalytic reactor (acid zeolite / 10.2% silica-treated amorphous alumina)",
+        "conditions": "250–370 °C (strict max < 400 °C to prevent catalyst deactivation); 80% single-pass MeOH conversion (kinetically controlled, X_eq > 99%)"
+      },
+      "separation": "2-column distillation train: T-201 takes 99.5 wt% DME overhead; T-202 recovers unreacted MeOH overhead for recycle and rejects water bottoms to WWT",
+      "thermo_and_vle": "UNIQUAC/UNIFAC recommended with regressed experimental binary VLE; DME–water splits into 2 liquid phases at 34–93% DME unless >=7% alcohol is present",
+      "key_watchouts": [
+        "Avoid exceeding 400 °C anywhere in the bed (catalyst deactivation); consider split beds with intercooling, cooled multitubular reactor, or cold feed quench if tighter T margin is needed.",
+        "DME–water exhibits liquid-liquid immiscibility without sufficient methanol co-solvent."
+      ],
+      "tags": ["dme", "methanol", "dehydration", "exothermic", "fixed-bed", "adiabatic", "zeolite", "distillation", "recycle", "uniquac"],
+      "source": "Turton et al. (4th Ed.), Appendix B.1, Unit 200, Fig. B.1.1, Tables B.1.1–B.1.3 (PDF pp. 1157–1162)",
+      "caveat": "Preliminary CHEMCAD shortcut design; regress experimental VLE for DME/MeOH/H2O before final column sizing."
+    },
+    {
+      "id": "TURT-B02",
+      "unit": "Unit 300 (App. B.2)",
+      "name": "Ethylbenzene (EB) via Benzene Alkylation",
+      "archetype": "exothermic_fixed_bed",
+      "operating_mode": "Continuous (steam-integrated with downstream Styrene unit)",
+      "capacity": "80,000 t/yr EB (99.8 mol%, < 2 ppm DEB)",
+      "chemistry": "C6H6 + C2H4 -> EB (main); EB + C2H4 -> DEB (undesired); DEB + C6H6 <-> 2 EB (transalkylation)",
+      "thermal_regime": "Exothermic gas-phase; interstage cooling + waste-heat boilers generate HP & LP steam exported to Styrene unit",
+      "reactor": {
+        "type": "3 adiabatic packed beds in series (R-301..R-303) with staged ethylene feed & HP-steam intercoolers + 4th transalkylation bed (R-304)",
+        "conditions": "~20 bar (2,000 kPa), ~380–400 °C; high benzene:ethylene molar ratio (~8:1) to suppress polyethylation"
+      },
+      "separation": "Trim cooler (80 °C) -> 2-phase flash (V-302, light gases to fuel) -> Benzene column T-301 (recycle overhead) -> EB column T-302 (99.8 mol% EB overhead; DEB bottoms routed to transalkylator R-304)",
+      "thermo_and_vle": "UNIFAC K-value / Latent Heat enthalpy; start with shortcut towers then replace with rigorous column models",
+      "key_watchouts": [
+        "Tight DEB spec (< 2 ppm in EB) is essential to prevent severe fouling/problems in downstream styrene reactors.",
+        "Use high benzene excess (~8:1) + staged ethylene injection + dedicated DEB transalkylation reactor (R-304) to maximize selectivity.",
+        "Decouple EB–Styrene heat integration via HP/LP steam headers rather than direct process-process exchange."
+      ],
+      "tags": ["ethylbenzene", "alkylation", "benzene", "ethylene", "transalkylation", "exothermic", "intercooling", "staged-feed", "steam-generation", "distillation"],
+      "source": "Turton et al. (4th Ed.), Appendix B.2, Unit 300, Fig. B.2.1, Tables B.2.1–B.2.3 (PDF pp. 1162–1171)",
+      "caveat": "Preliminary CHEMCAD design (noncondensables modeled via separator ahead of T-301; in practice vent from T-301 reflux drum)."
+    },
+    {
+      "id": "TURT-B03",
+      "unit": "Unit 400 (App. B.3)",
+      "name": "Styrene via Ethylbenzene Dehydrogenation",
+      "archetype": "endothermic_dehydrogenation",
+      "operating_mode": "Continuous (steam-coupled with EB unit)",
+      "capacity": "Coupled to 80,000 t/yr EB feed",
+      "chemistry": "EB <-> Styrene + H2 (highly endothermic, equilibrium-limited); side: EB -> C6H6 + C2H4 and EB + H2 -> Toluene + CH4",
+      "thermal_regime": "Highly endothermic; superheated steam diluent supplies sensible heat AND lowers hydrocarbon partial pressure to shift equilibrium",
+      "reactor": {
+        "type": "2 adiabatic packed-bed reactors with interstage reheating",
+        "conditions": "High T, low P / vacuum favorable for equilibrium; catalyst bulk density 1,282 kg/m3, d_p = 25 mm, voidage 0.4"
+      },
+      "separation": "Waste-heat steam boiler -> 3-phase separator (H2/CH4/C2H4 off-gas, organic phase, condensate water) -> Vacuum distillation #1 (benzene/toluene overhead) -> Vacuum distillation #2 (EB recycle overhead, styrene bottoms)",
+      "thermo_and_vle": "SRK EOS (K-values and enthalpy); close boiling EB/styrene split requires vacuum distillation",
+      "key_watchouts": [
+        "Styrene spontaneously polymerizes above ~125 °C (below its normal boiling point) — separation MUST operate under vacuum.",
+        "Superheated steam serves triple duty: heat carrier, equilibrium shift (lowers partial pressure), and coke suppression.",
+        "Recycle EB closely; send H2 off-gas for recovery/purification."
+      ],
+      "tags": ["styrene", "ethylbenzene", "dehydrogenation", "endothermic", "superheated-steam", "vacuum", "polymerization", "three-phase-separator", "interheating", "srk"],
+      "source": "Turton et al. (4th Ed.), Appendix B.3, Unit 400, Fig. B.3.1, Tables B.3.1–B.3.3 (PDF pp. 1171–1179)",
+      "caveat": "Preliminary CHEMCAD SRK design; verify polymerization inhibitor dosing and vacuum column pressure drop."
+    },
+    {
+      "id": "TURT-B04",
+      "unit": "Unit 500 (App. B.4)",
+      "name": "Drying Oil via Thermal Dehydration of Acetylated Castor Oil",
+      "archetype": "batch_and_specialty",
+      "operating_mode": "Continuous reaction with twin alternating hold/filter vessels",
+      "capacity": "Specialty drying oil (modeled as 1-tetradecene from palmitic acid proxy)",
+      "chemistry": "ACO -> Drying Oil + Acetic Acid (thermal, non-catalytic); undesired side reaction forms high-MW gum (modeled as 1-octacosene, Tb = 431.6 °C)",
+      "thermal_regime": "High-temperature non-catalytic thermal reaction (fired heater H-501) followed by immediate quench (E-501)",
+      "reactor": {
+        "type": "Non-catalytic tubular/vessel reactor (R-501) filled with inert packing for radial mixing",
+        "conditions": "High-T thermal initiation; immediate effluent quench required to arrest gum polymerization"
+      },
+      "separation": "Quench (E-501) -> Twin alternating holding tanks (V-502 A/B) feeding gum filtration -> T-501 (ACO recycle) -> T-502 (Drying Oil vs. Acetic Acid separation)",
+      "thermo_and_vle": "Heavy organic pseudo-component modeling (group contribution for gum C28H56, MW 392, Tb 431.6 °C)",
+      "key_watchouts": [
+        "Rapid thermal quench after reactor is essential to limit undesired gum formation.",
+        "Parallel holding vessels (V-502 A/B) bridge continuous reactor effluent with batch/cyclic filtration."
+      ],
+      "tags": ["drying-oil", "thermal-cracking", "non-catalytic", "quench", "filtration", "gum", "pseudo-component", "distillation"],
+      "source": "Turton et al. (4th Ed.), Appendix B.4, Unit 500, Fig. B.4.1, Tables B.4.1–B.4.3 (PDF pp. 1179–1185)",
+      "caveat": "Preliminary shortcut model using pure-component proxies (palmitic acid / 1-tetradecene / 1-octacosene); verify actual mixture VLE."
+    },
+    {
+      "id": "TURT-B05",
+      "unit": "Unit 600 (App. B.5)",
+      "name": "Maleic Anhydride via Partial Oxidation of Benzene",
+      "archetype": "partial_oxidation",
+      "operating_mode": "Continuous",
+      "capacity": "Reactor + solvent-recovery section (99.9 mol% maleic anhydride final spec)",
+      "chemistry": "C6H6 + 4.5 O2 -> Maleic Anhydride + 2 CO2 + 2 H2O (plus total combustion & quinone side reactions; all severely exothermic)",
+      "thermal_regime": "Severely exothermic; very lean feed (~1.5 vol% benzene in air) + cocurrent circulating molten salt (NaNO2/NaNO3) on reactor shell",
+      "reactor": {
+        "type": "Multitubular shell-and-tube packed-bed reactor (R-601, catalyst in tubes, molten salt in shell cooled externally in E-602/E-607)",
+        "conditions": "~1.5 vol% benzene in compressed air (below flammability limit); cocurrent molten salt gives largest ΔT at hot front end"
+      },
+      "separation": "Cooler (E-603) -> Organic solvent absorber (T-601 using heavy dibutyl phthalate) -> Solvent stripper (T-602, DBP bottoms recycle) -> Maleic acid column (T-603) -> Quinone/MA purification column (T-604)",
+      "thermo_and_vle": "Wide boiling-point spread, no known azeotropes (ideal VP / latent heat used preliminarily); watch trace water hydrolysis of MA -> maleic acid",
+      "key_watchouts": [
+        "Keep benzene concentration in air strictly outside explosive envelope (~1.5 vol%).",
+        "Molten-salt loop prevents hotspot runaway; cocurrent salt flow maximizes driving force at reactor inlet where rate peaks.",
+        "Any water absorbed in dibutyl phthalate hydrolyzes maleic anhydride to maleic acid, adding downstream purification load.",
+        "Note: modern US practice favors n-butane/isobutene in fluidized beds over benzene."
+      ],
+      "tags": ["maleic-anhydride", "partial-oxidation", "benzene", "molten-salt", "multitubular", "severe-exotherm", "flammability", "absorber", "organic-solvent"],
+      "source": "Turton et al. (4th Ed.), Appendix B.5, Unit 600, Fig. B.5.1, Tables B.5.1–B.5.3 (PDF pp. 1185–1192)",
+      "caveat": "Preliminary CHEMCAD model with ideal vapor-pressure K-values; purification columns T-603/T-604 omitted from stream tables."
+    },
+    {
+      "id": "TURT-B06",
+      "unit": "Unit 700 (App. B.6)",
+      "name": "Ethylene Oxide (EO) via Silver-Catalyzed Oxidation",
+      "archetype": "partial_oxidation",
+      "operating_mode": "Continuous (typically direct-piped to captive consumer due to EO hazard)",
+      "capacity": "99.5 wt% EO purity specification",
+      "chemistry": "C2H4 + 0.5 O2 -> C2H4O (desired); C2H4 + 3 O2 -> 2 CO2 + 2 H2O (competing deep combustion)",
+      "thermal_regime": "Highly exothermic; MP steam generated directly in reactor shell; single-pass conversion deliberately kept low to maximize selectivity",
+      "reactor": {
+        "type": "Two steam-generating multitubular packed-bed reactors in series (Ag on 7.5 mm inert spheres, bulk density 1,250 kg/m3, voidage 0.4) with interstage EO scrubbing",
+        "conditions": "Low single-pass conversion per reactor to suppress complete oxidation; dried compressed air + recycle ethylene"
+      },
+      "separation": "Reactor 1 -> cool/compress -> Water scrubber #1 (EO absorbed) -> Reactor 2 -> cool/compress -> Water scrubber #2 -> Gas purge & ethylene recycle -> Combined aqueous EO streams distilled to 99.5 wt% EO",
+      "thermo_and_vle": "Global PSRK EOS with local UNIFAC activity-coefficient model for water-scrubber/distillation towers (T-701, T-702); SRK enthalpy",
+      "key_watchouts": [
+        "EO is highly reactive, toxic, and explosive — minimize inventory and avoid external shipping when possible.",
+        "Keep per-pass conversion low and scrub EO between stages to preserve selectivity against CO2 combustion.",
+        "Requires gas purge to reject N2/CO2 from the air-blown ethylene recycle loop."
+      ],
+      "tags": ["ethylene-oxide", "partial-oxidation", "silver-catalyst", "low-conversion", "selectivity", "steam-boiler-reactor", "water-scrubber", "psrk", "unifac", "safety"],
+      "source": "Turton et al. (4th Ed.), Appendix B.6, Unit 700, Fig. B.6.1, Tables B.6.1–B.6.3 (PDF pp. 1192–1202)",
+      "caveat": "Preliminary CHEMCAD design; validate explosion/flammability envelopes and aqueous EO glycol side-reaction kinetics."
+    },
+    {
+      "id": "TURT-B07",
+      "unit": "Unit 800 (App. B.7)",
+      "name": "Formalin (37 wt% Formaldehyde) via Silver-Gauze Process",
+      "archetype": "partial_oxidation",
+      "operating_mode": "Continuous (with 4-day product buffer tank feeding downstream batch resin units)",
+      "capacity": "37 wt% aqueous formaldehyde with <= 1 wt% MeOH inhibitor",
+      "chemistry": "CH3OH + 0.5 O2 -> HCHO + H2O (exothermic) & CH3OH -> HCHO + H2 (endothermic); net reaction is very exothermic & essentially instantaneous on Ag gauze",
+      "thermal_regime": "Fuel-rich feed (~39 mol% MeOH in air, strictly ABOVE UFL = 36 mol%) + immediate integral pool-boiler tube bank under silver wire gauze",
+      "reactor": {
+        "type": "Adiabatic silver wire-gauze catalyst bed suspended directly above an integral submerged pool-boiler (BFW vaporization controls effluent T)",
+        "conditions": "Feed > UFL (39 mol% vs. UFL 36 mol%, LFL 6 mol%); very high catalyst-zone T with millisecond quench via integral steam generator"
+      },
+      "separation": "Water absorber (captures HCHO + MeOH; purges N2/H2 off-gas) -> Distillation column (MeOH overhead recycled; HCHO/H2O + <=1 wt% MeOH bottoms to 35–45 °C heated storage)",
+      "thermo_and_vle": "Highly nonideal associating system: formaldehyde chemically associates with water so HCHO 'follows' water to bottoms while MeOH is light key (ESDK / DECHEMA VLE data; rigorous column needs ~2x shortcut stages)",
+      "key_watchouts": [
+        "Operates deliberately ABOVE the Upper Flammability Limit (39 mol% MeOH > UFL 36 mol%) — startup/shutdown inerting is critical.",
+        "Storage window is razor-thin (35–45 °C at <= 1 wt% MeOH): too cold -> paraformaldehyde polymerization; too hot -> formic acid formation.",
+        "Pure-component boiling point ranking fails here due to HCHO–water chemical association (methylene glycol)."
+      ],
+      "tags": ["formalin", "formaldehyde", "methanol", "silver-gauze", "ufl", "flammability", "pool-boiler", "associating-vle", "absorber", "distillation"],
+      "source": "Turton et al. (4th Ed.), Appendix B.7, Unit 800, Fig. B.7.1, Tables B.7.1–B.7.4 (PDF pp. 1202–1208)",
+      "caveat": "Preliminary CHEMCAD model; rigorous column requires ~2x shortcut stage count due to aqueous formaldehyde association."
+    },
+    {
+      "id": "TURT-B08",
+      "unit": "Unit 900 (App. B.8)",
+      "name": "Batch L-Phenylalanine & L-Aspartic Acid Fermentation",
+      "archetype": "batch_and_specialty",
+      "operating_mode": "Batch multi-product reactors + Continuous downstream separation via buffer tank",
+      "capacity": "1,000 t/yr L-aspartic acid + 1,250 t/yr L-phenylalanine (shared facility)",
+      "chemistry": "Fumaric acid + NH3 -> L-aspartic acid (E. coli aspartase, Michaelis-Menten); Glucose -> L-phenylalanine (B. lactofermentum, Monod kinetics)",
+      "thermal_regime": "Mild isothermal biochemical fermentation (31.5–32 °C) with sterile feed filtration and air sparging",
+      "reactor": {
+        "type": "Shared 37.9 m3 (10,000 gal) batch fermenter/bioreactor (90% fill)",
+        "conditions": "32 °C (L-Asp: 45% conv, 30 h rxn + 5 h turnaround = 35 h -> 1,020 kg/batch); 31.5 °C (L-Phe: 60 h rxn + 5 h = 65 h -> 716 kg/batch)"
+      },
+      "separation": "Precoat rotary-drum biomass filter (25 h precoat + 5 h filtration) -> Intermediate buffer tank (decouples batch/continuous) -> Semibatch ion exchange (DOWEX MARATHON C, L-Phe only) -> Continuous Draft-Tube-Baffle (DTB) evaporative crystallizer (>100 °C) -> Crystal filter/wash/dry",
+      "thermo_and_vle": "Aqueous electrolyte & solid-liquid solubility (at 100 °C: L-Asp 67 g/L, L-Phe 100 g/L); pH titration controls ion-exchange capture/elution",
+      "key_watchouts": [
+        "Classic hybrid batch-upstream / continuous-downstream architecture bridged by an intermediate holding tank.",
+        "Bacterial biomass forms slimy filter cakes requiring precoated rotary-drum filtration with a Doctor blade.",
+        "Multi-product scheduling (Gantt/cycle-time bottlenecks) governs equipment sizing rather than steady-state flow."
+      ],
+      "tags": ["batch", "fermentation", "amino-acids", "bioreactor", "ion-exchange", "crystallization", "rotary-drum-filter", "scheduling", "hybrid-batch-continuous"],
+      "source": "Turton et al. (4th Ed.), Appendix B.8, Unit 900, Fig. B.8.1–B.8.3, Table B.8.1 (PDF pp. 1208–1214)",
+      "caveat": "Preliminary conceptual case; detailed equipment sizing, utilities, and full multi-product batch schedule are left for detailed design."
+    },
+    {
+      "id": "TURT-B09",
+      "unit": "Unit 1000 (App. B.9)",
+      "name": "Acrylic Acid via Catalytic Partial Oxidation of Propylene",
+      "archetype": "partial_oxidation",
+      "operating_mode": "Continuous (8,000 h/yr)",
+      "capacity": "50,000 t/yr acrylic acid (99.9 mol% purity)",
+      "chemistry": "C3H6 + 1.5 O2 -> Acrylic Acid + H2O (two-step via acrolein in industry; side: acetic acid + CO2 combustion)",
+      "thermal_regime": "Highly exothermic partial oxidation; isothermal fluidized-bed reactor (310 °C) with large steam dilution for flammability/thermal safety",
+      "reactor": {
+        "type": "Isothermal fluidized-bed reactor (R-1001, simplified single-stage proxy for commercial 2-stage acrolein/AA train; 10% gas bypass modeled)",
+        "conditions": "310 °C isothermal with steam dilution + immediate aqueous quench (T-1001) to halt post-reactor oxidation"
+      },
+      "separation": "Quench tower (T-1001) -> Water absorber (T-1002) -> Liquid-liquid extractor (T-1003 using diisopropyl ether, DIPE) -> Solvent recovery tower (T-1004, DIPE recycle) -> High-vacuum acid purification tower (T-1005: 95 mol% acetic acid overhead, 99.9 mol% AA bottoms) + WWT DIPE stripper (T-1006)",
+      "thermo_and_vle": "Liquid-liquid extraction (UNIFAC + mutual solubility / acid partition data for H2O–DIPE–AA–AcOH); high-vacuum distillation mandatory",
+      "key_watchouts": [
+        "Acrylic acid dimerizes rapidly above 90 °C at high concentration and undergoes violent exothermic free-radical polymerization — ALL concentrated AA towers MUST run under high vacuum (< 90 °C bottoms) with inhibitors.",
+        "Immediate effluent quench prevents over-oxidation of acrylic acid.",
+        "LLE solvent selection balances high acid distribution coefficient with low water solubility."
+      ],
+      "tags": ["acrylic-acid", "partial-oxidation", "propylene", "fluidized-bed", "quench", "liquid-liquid-extraction", "dipe", "vacuum", "polymerization", "unifac"],
+      "source": "Turton et al. (4th Ed.), Appendix B.9, Unit 1000, Fig. B.9.1, Tables B.9.1–B.9.3 (PDF pp. 1214–1220)",
+      "caveat": "Simplified single-reactor model with pedagogical kinetics (real plants use 2-stage oxidation via acrolein); authenticate LLE partition data."
+    },
+    {
+      "id": "TURT-B10",
+      "unit": "Unit 1100 (App. B.10)",
+      "name": "Acetone via Isopropyl Alcohol (IPA) Dehydrogenation",
+      "archetype": "endothermic_dehydrogenation",
+      "operating_mode": "Continuous (benzene-free pharma-grade alternative to cumene route)",
+      "capacity": "99.9 mol% acetone product from 88 wt% IPA/water azeotropic feed",
+      "chemistry": "CH3CH(OH)CH3 -> CH3COCH3 + H2 (endothermic, ΔH_rxn = +62.9 kJ/mol; vapor-phase 1st-order kinetics)",
+      "thermal_regime": "Endothermic vapor-phase reaction heated by cocurrent circulating molten salt on reactor shell",
+      "reactor": {
+        "type": "Multitubular shell-and-tube catalytic reactor (2 in × 20 ft tubes, molten-salt heat-transfer medium in shell)",
+        "conditions": "~2 bar, ~350 °C; 85–92% (design 90%) single-pass IPA conversion"
+      },
+      "separation": "Coolers -> Vapor-liquid flash (V-1102) -> Water scrubber on H2 off-gas (recovers entrained acetone) -> Column 1 (99.9 mol% acetone overhead) -> Column 2 (rejects excess water bottoms, recycles 88 wt% IPA–water azeotrope overhead)",
+      "thermo_and_vle": "UNIQUAC VLE (accurately captures 88 wt% IPA / 12 wt% water minimum-boiling azeotrope — recycled as azeotrope rather than broken!)",
+      "key_watchouts": [
+        "Smart azeotrope strategy: feed enters as 88 wt% IPA–water azeotrope and unreacted IPA recycles AT the azeotrope — avoiding costly azeotrope-breaking distillation.",
+        "Scrub H2 off-gas with water to prevent volatile acetone product losses.",
+        "Real plants may need trace aldehyde/ether polishing (acid wash or adsorption) for pharma spec."
+      ],
+      "tags": ["acetone", "ipa", "dehydrogenation", "endothermic", "molten-salt", "multitubular", "azeotrope", "recycle-at-azeotrope", "water-scrubber", "uniquac"],
+      "source": "Turton et al. (4th Ed.), Appendix B.10, Unit 1100, Fig. B.10.1, Tables B.10.1–B.10.3 (PDF pp. 1220–1224)",
+      "caveat": "Preliminary CHEMCAD UNIQUAC design omitting trace propylene/DIPE/acetaldehyde side reactions."
+    },
+    {
+      "id": "TURT-B11",
+      "unit": "Unit 1200 (App. B.11)",
+      "name": "1-Heptene via C3/C4 Olefin Co-Dimerization",
+      "archetype": "exothermic_fixed_bed",
+      "operating_mode": "Continuous (8,000 h/yr)",
+      "capacity": "20,000 t/yr 1-heptene",
+      "chemistry": "Liquid-phase catalytic co-dimerization of C3 (propylene) + C4 (butenes) -> C7 (1-heptene), plus C6 (hexenes) and C8+ oligomer side products",
+      "thermal_regime": "Exothermic liquid-phase reaction; heat removed by external pump-around coolers on each of 5 well-mixed stages",
+      "reactor": {
+        "type": "5-stage cascaded liquid-phase reactor with external pump-around cooling & liquid downcomers (organometallic catalyst slurried in 1-hexene)",
+        "conditions": "~8 bar liquid phase; engineered compromise between ideal side-fed PFR and simple CSTR cascade"
+      },
+      "separation": "Partial vaporization -> 3-column distillation train: T-1201 (unreacted C3/C4 to LPG/fuel), T-1202 (1-hexene overhead), T-1203 (1-heptene overhead; C8+ & spent catalyst bottoms processed off-site)",
+      "thermo_and_vle": "SRK EOS (well-behaved hydrocarbon mixture, no azeotropes)",
+      "key_watchouts": [
+        "Shows how conceptual design proceeds cleanly from lab yield/conversion tables even when formal kinetic rate equations are unavailable.",
+        "Pump-around external heat exchangers provide both mixing and temperature control in multistage liquid reactors.",
+        "Homogeneous/slurry organometallic catalyst exits with heavy bottoms and requires off-site recovery/disposal."
+      ],
+      "tags": ["heptene", "oligomerization", "dimerization", "liquid-phase", "pump-around", "cstr-cascade", "hydrocarbons", "distillation", "srk"],
+      "source": "Turton et al. (4th Ed.), Appendix B.11, Unit 1200, Fig. B.11.1, Tables B.11.1–B.11.3 (PDF pp. 1222–1229)",
+      "caveat": "Preliminary design based on empirical laboratory yield data from Chauvel et al. (1976); verify catalyst consumption and separation specs."
+    },
+    {
+      "id": "TURT-B12",
+      "unit": "Unit 1300 (App. B.12)",
+      "name": "Two-Stage Water-Gas Shift (WGS) Reactor Unit",
+      "archetype": "equilibrium_staged",
+      "operating_mode": "Continuous",
+      "capacity": "90% overall CO conversion from syngas",
+      "chemistry": "CO + H2O <-> CO2 + H2 (mildly exothermic, equilibrium-limited)",
+      "thermal_regime": "Exothermic equilibrium-limited; two adiabatic stages with interstage cooling + LP steam recovery on effluent",
+      "reactor": {
+        "type": "Two adiabatic fixed-bed reactors in series with intercooler (E-1301): Stage 1 HT Shift (Cr-promoted Fe2O3) -> Stage 2 LT Shift (Cu-Zn)",
+        "conditions": "Steam/CO molar ratio = 3 (tunable trade-off: higher steam improves conversion & lowers bed T but increases steam cost and vessel diameter)"
+      },
+      "separation": "LP steam boiler (E-1302) -> CW cooler (E-1303) -> Gas-liquid flash drum (V-1301: shifted H2/CO2 gas to H2 recovery or AGR; condensate to WWT)",
+      "thermo_and_vle": "Peng-Robinson EOS (Aspen Plus); Ergun equation for packed-bed ΔP",
+      "key_watchouts": [
+        "Classic equilibrium-limited exothermic staging: high-T bed gives fast kinetics, intercooling shifts equilibrium favorably, low-T Cu-Zn bed finishes conversion.",
+        "Never violate catalyst maximum allowable temperature (especially Cu-Zn LT catalyst sintering limit).",
+        "Steam/CO ratio is the primary conceptual optimization lever."
+      ],
+      "tags": ["water-gas-shift", "wgs", "syngas", "hydrogen", "equilibrium-limited", "intercooling", "two-stage", "ht-shift", "lt-shift", "peng-robinson"],
+      "source": "Turton et al. (4th Ed.), Appendix B.12, Unit 1300, Fig. B.12.1, Tables B.12.1–B.12.3 (PDF pp. 1229–1233)",
+      "caveat": "Preliminary Aspen Plus Peng-Robinson design using midlife catalyst kinetics; verify sulfur tolerance (sour vs. sweet shift catalyst)."
+    },
+    {
+      "id": "TURT-B13",
+      "unit": "Unit 1400 (App. B.13)",
+      "name": "Dual-Stage Selexol Acid-Gas Removal (CO2 & H2S)",
+      "archetype": "acid_gas_and_syngas",
+      "operating_mode": "Continuous (IGCC coal-syngas gas treating)",
+      "capacity": "80% CO2 capture; clean syngas < 5 ppmv H2S; Claus feed = 45 mol% H2S",
+      "chemistry": "Physical absorption (no chemical reaction) in DEPG (Selexol, avg MW 280); H2S solubility is ~9x CO2 solubility",
+      "thermal_regime": "Cold physical absorption using NH3 refrigeration (-20 °C utility) + tight lean/rich plate-fin heat integration (ΔT_min ≈ 5 °C)",
+      "reactor": {
+        "type": "Non-reactive physical-solvent absorption/regeneration train (H2S absorber + CO2 absorber + H2S concentrator flash + steam stripper)",
+        "conditions": "High acid-gas partial pressure favors physical solvent over chemical amines; chilled lean/semi-lean DEPG solvent"
+      },
+      "separation": "H2S absorber (semi-lean DEPG) -> CO2 absorber (lean DEPG) -> Rich H2S stream -> H2S concentrator flash (V-1403, recycles co-absorbed CO2) -> Steam-reboiled Selexol stripper (45 mol% H2S to Claus); CO2-loaded solvent -> MP/LP flash drums for CO2 capture & compression",
+      "thermo_and_vle": "PC-SAFT EOS with regressed DEPG transport/VLE parameters; heavy mass/heat recycle favors Equation-Oriented (EO) convergence after sequential-modular initialization",
+      "key_watchouts": [
+        "Physical solvents (Selexol) beat amines at high acid-gas partial pressures due to lower regeneration energy (pressure flashing for CO2).",
+        "H2S concentrator pressure is manipulated to deliver ~45 mol% H2S so the downstream Claus furnace sustains flame temperature.",
+        "Plate-fin exchanger (E-1403, ~5 °C approach) dramatically reduces chilling & stripping utility loads."
+      ],
+      "tags": ["selexol", "acid-gas", "co2-capture", "h2s", "physical-solvent", "absorber", "stripper", "refrigeration", "pc-saft", "plate-fin"],
+      "source": "Turton et al. (4th Ed.), Appendix B.13, Unit 1400, Fig. B.13.1, Tables B.13.1–B.13.3 (PDF pp. 1233–1240)",
+      "caveat": "Preliminary Aspen Plus PC-SAFT design; optional high-P H2-recovery flash ahead of V-1401 is omitted for simplicity."
+    },
+    {
+      "id": "TURT-B14",
+      "unit": "Unit 1500 (App. B.14)",
+      "name": "Modified Claus Sulfur Recovery Unit (H2S -> S)",
+      "archetype": "acid_gas_and_syngas",
+      "operating_mode": "Continuous (downstream of AGR & sour-water stripper)",
+      "capacity": "IGCC / refinery acid-gas & sour-water-stripper sulfur recovery",
+      "chemistry": "Thermal: H2S + 1.5 O2 -> SO2 + H2O (combust 1/3 of H2S to get H2S:SO2 = 2:1); Catalytic Claus: 2 H2S + SO2 <-> (3/n) S_n + 2 H2O (S2 <-> S8 equilibrium)",
+      "thermal_regime": "Extreme-T thermal furnace (~1,450 °C, O2-enriched) -> HP steam waste-heat boiler quench -> 2 mildly exothermic catalytic converters with interstage sulfur condensation & HP-steam reheat",
+      "reactor": {
+        "type": "2-zone adiabatic thermal reaction furnace (H-1501: flame + anoxic zones) + 2 catalytic Claus reactors (R-1501, R-1502; alumina or TiO2 catalyst)",
+        "conditions": "Low pressure; exact 2:1 H2S/SO2 stoichiometry; catalytic beds strictly ABOVE sulfur dew point to prevent liquid sulfur deposition/deactivation"
+      },
+      "separation": "WHB (E-1504, S2 -> S8 shift) -> LP steam condenser (E-1505) -> Liquid S separator (V-1501) -> Reheat/R-1501/Condense/V-1502 -> Reheat/R-1502/CW condenser (E-1509) -> Tail-gas treatment unit",
+      "thermo_and_vle": "Ideal gas law at low P (Aspen Plus); elemental sulfur modeled as S2 and S8 allotropes (Perry's Handbook properties)",
+      "key_watchouts": [
+        "Combust exactly 1/3 of H2S to maintain 2:1 H2S:SO2 ratio; also ensure complete destruction of NH3 and CH4 in the hot flame/anoxic furnace.",
+        "Catalytic beds MUST stay above the sulfur dew point (too cold -> sulfur condenses on catalyst and deactivates it; too hot -> equilibrium limits conversion).",
+        "Always followed by a Tail-Gas Treatment Unit (TGTU) to meet modern sulfur-emission regulations."
+      ],
+      "tags": ["claus", "sulfur-recovery", "h2s", "reaction-furnace", "waste-heat-boiler", "equilibrium-limited", "dew-point", "acid-gas", "alumina-catalyst"],
+      "source": "Turton et al. (4th Ed.), Appendix B.14, Unit 1500, Fig. B.14.1, Tables B.14.1–B.14.3 (PDF pp. 1240–1248)",
+      "caveat": "Preliminary Aspen Plus model tracking only S2 and S8 allotropes and omitting downstream Tail-Gas Treatment Unit."
+    },
+    {
+      "id": "TURT-B15",
+      "unit": "Unit 1600 (App. B.15)",
+      "name": "Oxygen-Blown Entrained-Flow Coal Gasifier",
+      "archetype": "acid_gas_and_syngas",
+      "operating_mode": "Continuous (IGCC syngas generation)",
+      "capacity": "98–99% carbon conversion from Illinois No. 6 coal-water slurry + 95 wt% O2",
+      "chemistry": "Coal devolatilization & tar cracking -> char + volatiles; substoichiometric O2 combustion + char gasification with H2O/CO2 -> CO + H2 syngas (S -> H2S, N -> NH3)",
+      "thermal_regime": "Slagging high-T (>1,000 °C) partial oxidation; O2/coal ratio controls exit T to keep ash molten as flowing wall slag",
+      "reactor": {
+        "type": "Downward-flow, oxygen-blown, slagging entrained-flow gasifier (modeled as 3 zones: devolatilization RYield + volatile combustion RStoic + gasification PFR)",
+        "conditions": "~24.5 atm (24.8 bar), >1,000 °C slagging regime; char particles ~400 μm; water/coal ratio controls slurry viscosity"
+      },
+      "separation": "Downstream slag quench/handling, syngas cooling, particulate scrubbing, WGS (B.12), and Selexol AGR (B.13)",
+      "thermo_and_vle": "Solids + nonconventional modeling (Aspen Plus MIXCINC stream class, HCOALGEN enthalpy, DCOALIGT density, coal proximate/ultimate/sulfur assays)",
+      "key_watchouts": [
+        "O2/coal ratio keeps ash molten above slagging temperature; direct thermocouple measurement is unreliable at harsh conditions so ratio control is used.",
+        "Requires proximate, ultimate, and sulfur coal assays; conventional vapor-liquid EOS alone cannot model coal/char/ash.",
+        "Forms an integrated IGCC reference chain with B.12 (WGS), B.13 (Selexol), and B.14 (Claus)."
+      ],
+      "tags": ["gasifier", "syngas", "coal", "entrained-flow", "slagging", "oxygen-blown", "solids", "nonconventional", "igcc"],
+      "source": "Turton et al. (4th Ed.), Appendix B.15, Unit 1600, Fig. B.15.1–B.15.2, Tables B.15.1–B.15.5 (PDF pp. 1248–1257)",
+      "caveat": "Preliminary 3-zone kinetic/shrinking-core Aspen Plus model neglecting CH4 reforming and higher hydrocarbons; validate against pilot/gasifier vendor data."
+    }
+  ]
+}

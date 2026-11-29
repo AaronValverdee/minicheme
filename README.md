@@ -37,7 +37,7 @@ The agent works through Douglas's hierarchy strictly in order (`BP-01` → `BP-0
    - **Graph View (`1`)**: Douglas synthesis swimlanes (`Basis & Properties` → `1. Reactor` → `2. Separation` → `3. Heat Exchangers` → `4. Conceptual Brief`) laid out by dependency depth, with Red/Blue/Green status indicators, lineage highlighting, pan/zoom, drag-to-connect dependencies, and light/dark themes.
    - **Board View (`2`)**: Status columns (`Blocked — Info Required`, `Pending (Ready)`, `Locked (Upstream)`, `Processing`, `Solved`) with drag-and-drop and one-click unblock/reopen actions.
    - **Substances & Basis View (`3`)**: Editable Basis of Design, pure-component property table (`chemicals` + PubChem), and an SVG **Normal Boiling Point / Relative Volatility Ladder**.
-   - **Global Quick Search (`Ctrl+K` / `⌘K`) & Heuristics Explorer (`H`)**: Instantly jump across blocks, parameters, open info gaps, substances, references, and all 90 verified textbook heuristics.
+   - **Global Quick Search (`Ctrl+K` / `⌘K`) & Knowledge Base (`H` / `P`)**: Instantly jump across blocks, parameters, open info gaps, substances, clickable **Tier 1 Project References (`./references/`)**, **90 Verified Heuristics**, and **16 Turton Base Reference Processes** (Tier 2 analogies covering exothermic fixed-beds, dehydrogenation/vacuum, molten-salt partial oxidation, WGS, Selexol, Claus, gasifier, and batch fermentation).
 2. **Token-Optimized Agent Loop**:
    - Agents **never** read the 193 KB `heuristics.json` directly or edit `process.json` by hand.
    - `python minicheme.py next -p <folder>` delivers the exact next ready block, compact upstream parameters, and verified relevant heuristics in **~300 tokens**.
@@ -58,10 +58,12 @@ minicheme/
 ├── AGENTS.md                             # Concise agent entrypoint (plus CLAUDE.md / GEMINI.md pointers)
 ├── .agents/skills/minicheme/SKILL.md     # Token-optimized agent operating manual
 ├── resources/
-│   └── heuristics/
-│       ├── heuristics.json               # Master database (90 verified rules, 13 families)
-│       ├── pubchem_fetcher.py            # Fast property retriever (chemicals library + PubChem fallback)
-│       └── Rules and intuition for process design.md
+│   ├── heuristics/
+│   │   ├── heuristics.json               # Master database (90 verified rules, 13 families)
+│   │   ├── pubchem_fetcher.py            # Fast property retriever (chemicals library + PubChem fallback)
+│   │   └── Rules and intuition for process design.md
+│   └── reference_processes/
+│       └── processes.json                # Tier 2 Base Reference Library (16 verified Turton 4th Ed. precedents)
 ├── Example1/                             # Complete solved showcase (Green MTBE Production — 10/10 Green)
 │   ├── process.json                      # Canonical process state
 │   ├── Process Summary.md                # Exported Markdown conceptual brief
@@ -123,6 +125,7 @@ python minicheme.py export -p Example1 --md           # Clean Markdown Conceptua
 | `status [-p DIR]` | Compact overview by status (blocked, processing, pending, locked, solved) |
 | `show ID [-p DIR]` | Detailed view of one block |
 | `heuristics [ID ...] [--search Q] [--family F] [--block ID]` | Compact lookup of the 90 verified engineering heuristics |
+| `precedents [ID ...] [--search Q] [--archetype A] [--archetypes]` | Compact lookup of the 16 Tier 2 Turton base reference processes (analogy / baseline ONLY) |
 | `props COMP1 COMP2 ... [--thermo M] [-p DIR]` | Fetch pure-component properties (`chemicals` + PubChem) into `process.json` |
 | `basis [--capacity ...] [--mode ...] [-p DIR]` | Update structured Basis of Design fields |
 | `start ID [-m PLAN]` | Move a ready block to 🔵 `processing` (enforces Douglas dependency gates) |

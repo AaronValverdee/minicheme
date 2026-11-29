@@ -182,6 +182,27 @@ class TestMinichemeWorkflow(unittest.TestCase):
         self.assertNotIn('<script id="minicheme-snapshot" type="application/json"></script>', html_txt)
         self.assertIn("NRTL-RK", md.read_text(encoding="utf-8"))
 
+    def test_precedents_library_and_search(self):
+        pdb = minicheme.load_precedents_db()
+        self.assertEqual(len(pdb["processes"]), 16)
+        self.assertIn("TURT-HDA", pdb["by_id"])
+        self.assertIn("TURT-B01", pdb["by_id"])
+        self.assertIn("TURT-B15", pdb["by_id"])
+
+        code, out, err = run_cli("precedents", "--archetypes")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Tier 2 Precedents ONLY", out)
+        self.assertIn("TURT-B03", out)
+
+        code, out, err = run_cli("precedents", "--search", "vacuum")
+        self.assertEqual(code, 0, err)
+        self.assertIn("TURT-B03", out)
+        self.assertIn("TURT-B09", out)
+
+        code, _, err = run_cli("precedents", "TURT-999")
+        self.assertNotEqual(code, 0)
+        self.assertIn("Unknown precedent ID", err)
+
     def test_example1_is_valid_and_js_serializer_matches_python(self):
         ex1 = REPO_ROOT / "Example1" / "process.json"
         code, out, err = run_cli("check", "-p", str(ex1))
@@ -251,6 +272,25 @@ class TestMinichemeServer(unittest.TestCase):
         with self._get("/api/heuristics") as r:
             hdata = json.loads(r.read())
             self.assertEqual(len(hdata["families"]), 13)
+
+        with self._get("/api/precedents") as r:
+            pdata = json.loads(r.read())
+            self.assertEqual(len(pdata["processes"]), 16)
+            self.assertIn("archetypes", pdata)
+
+        # Tier 1 project bibliography listing, serving, and traversal defense
+        ref_file = self.pdir / "references" / "sample_note.txt"
+        ref_file.write_text("Pilot conversion = 88%", encoding="utf-8")
+        with self._get(f"/{slug}/api/references") as r:
+            rfiles = json.loads(r.read())["files"]
+            self.assertEqual(len(rfiles), 1)
+            self.assertEqual(rfiles[0]["name"], "sample_note.txt")
+        with self._get(f"/{slug}/references/sample_note.txt") as r:
+            self.assertEqual(r.status, 200)
+            self.assertIn(b"Pilot conversion = 88%", r.read())
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._get(f"/{slug}/references/..%2Fprocess.json")
+        self.assertIn(ctx.exception.code, (403, 404))
 
         # GET board + ETag + 304 Not Modified
         with self._get(f"/{slug}/api/board") as r:
